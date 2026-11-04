@@ -1,0 +1,103 @@
+{
+  "id": "undecided_first_year",
+  "description": "Undecided first-year comparing CS, Psychology, and Economics",
+  "persona": {
+    "year": "First-year",
+    "intended_major": "Undecided",
+    "interests": [
+      "people",
+      "data",
+      "markets"
+    ]
+  },
+  "turns": [
+    {
+      "user": "I'm undecided. I'm curious about Computer Science, Psychology, and Economics. Can you help me compare them?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Open a comparison conversation; may ask clarifying questions before heavy tool use."
+      }
+    },
+    {
+      "user": "What does the Computer Science major require?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Computer Science"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve CS major requirements."
+      }
+    },
+    {
+      "user": "Now Psychology?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Psychology"
+        ],
+        "must_not_mention": [],
+        "behavior": "Interpret as Psychology major requirements from context."
+      }
+    },
+    {
+      "user": "And Economics major requirements?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Economics"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve Economics major requirements."
+      }
+    },
+    {
+      "user": "Which of those three has fewer required courses?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Compare using prior retrieved evidence; search again only if evidence is missing."
+      }
+    },
+    {
+      "user": "Suggest one intro course in each field for Fall 2026 and show cards.",
+      "expected": {
+        "tools": [
+          "lookup_term",
+          "search_courses",
+          "show_courses"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Find intro options across CS/Psych/Econ for Fall 2026 and show_courses."
+      }
+    },
+    {
+      "user": "Which one did you mean by 'that psych class'?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [
+          "PSYCH"
+        ],
+        "must_not_mention": [],
+        "behavior": "Resolve ambiguous reference to the Psychology course just suggested."
+      }
+    }
+  ]
+}

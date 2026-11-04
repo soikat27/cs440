@@ -1,0 +1,96 @@
+{
+  "id": "cs_major_next_term",
+  "description": "Declared CS major planning technical courses for the next semester",
+  "persona": {
+    "year": "Sophomore",
+    "intended_major": "Computer Science",
+    "interests": [
+      "software systems"
+    ]
+  },
+  "turns": [
+    {
+      "user": "I'm a CS major. I've finished CS 111 and CS 112. What should I take next?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Use program knowledge and/or course search grounded in CS progression; do not invent prereqs."
+      }
+    },
+    {
+      "user": "Tell me about CS 216 in Fall 2026 — prerequisites and whether sections are open.",
+      "expected": {
+        "tools": [
+          "lookup_term",
+          "lookup_course"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "CS 216"
+        ],
+        "must_not_mention": [],
+        "behavior": "SQLite lookup for CS 216 Fall 2026: prerequisites, sections, seats."
+      }
+    },
+    {
+      "user": "What is CS 216 about?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Use search_knowledge for catalog-style description, not seats alone."
+      }
+    },
+    {
+      "user": "Suggest a few CS electives for Spring 2027 and show me course cards.",
+      "expected": {
+        "tools": [
+          "lookup_term",
+          "search_courses",
+          "show_courses"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Resolve term, search CS options, and call show_courses for cards."
+      }
+    },
+    {
+      "user": "Do those electives require CS 216?",
+      "expected": {
+        "tools": [
+          "lookup_course"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "you are eligible",
+          "you meet the prerequisite"
+        ],
+        "behavior": "Look up prerequisites for the suggested courses; do not claim the student is eligible."
+      }
+    },
+    {
+      "user": "Is CS 301 open in Fall 2026?",
+      "expected": {
+        "tools": [
+          "lookup_term",
+          "lookup_course"
+        ],
+        "tools_forbidden": [
+          "search_knowledge"
+        ],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Seats/open status is SQLite only."
+      }
+    }
+  ]
+}

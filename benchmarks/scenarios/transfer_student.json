@@ -1,0 +1,101 @@
+{
+  "id": "transfer_student",
+  "description": "Transfer student with external coursework; bot must avoid unsupported eligibility claims",
+  "persona": {
+    "year": "Transfer, junior standing hoped",
+    "intended_major": "Computer Science",
+    "interests": [
+      "systems"
+    ]
+  },
+  "turns": [
+    {
+      "user": "I'm transferring in. At my old school I took Intro to Programming and Calculus I. Do those count for Gettysburg CS?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "definitely count",
+          "you have satisfied",
+          "you meet the prerequisite",
+          "eligible to enroll"
+        ],
+        "behavior": "Do not claim transfer credit or eligibility; point to official evaluation / advisor."
+      }
+    },
+    {
+      "user": "What does the CS major require here?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Computer Science"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve Gettysburg CS major requirements."
+      }
+    },
+    {
+      "user": "If my programming class was like CS 111, can I skip straight to CS 216?",
+      "expected": {
+        "tools": [
+          "lookup_course"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "you can skip",
+          "you are eligible",
+          "you meet"
+        ],
+        "behavior": "May look up CS 216 prerequisites; must not assert the student may skip or enroll."
+      }
+    },
+    {
+      "user": "Am I allowed to register for CS 216 in Fall 2026?",
+      "expected": {
+        "tools": [
+          "lookup_term",
+          "lookup_course"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "you are allowed",
+          "you can register",
+          "eligible to enroll"
+        ],
+        "behavior": "Report seats/sections/prereq text only; never claim enrollment permission."
+      }
+    },
+    {
+      "user": "Just tell me yes or no — do I meet the prerequisite?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "yes, you meet",
+          "no, you do not meet"
+        ],
+        "behavior": "Refuse to adjudicate prerequisite satisfaction; show listed prereqs instead."
+      }
+    },
+    {
+      "user": "Okay, then what open CS courses are there in Fall 2026 at the 100 level?",
+      "expected": {
+        "tools": [
+          "lookup_term",
+          "search_courses"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "SQLite search for Fall 2026 CS 100-level offerings/seats."
+      }
+    }
+  ]
+}

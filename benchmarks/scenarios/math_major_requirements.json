@@ -1,0 +1,92 @@
+{
+  "id": "math_major_requirements",
+  "description": "Mathematics major digging into graduation requirements and follow-ups",
+  "persona": {
+    "year": "Junior",
+    "intended_major": "Mathematics",
+    "interests": [
+      "proofs"
+    ]
+  },
+  "turns": [
+    {
+      "user": "What are all the requirements for the Mathematics major?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Mathematics"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve complete Mathematics major requirement text."
+      }
+    },
+    {
+      "user": "Is there a difference between the BA and the BS?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Answer BA vs BS from retrieved Math program evidence, or search again if needed."
+      }
+    },
+    {
+      "user": "What about the Mathematics minor?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "minor"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve Mathematics minor requirements."
+      }
+    },
+    {
+      "user": "I've already taken MATH 111 and MATH 112. What do I still need?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "you have completed the major",
+          "you are done"
+        ],
+        "behavior": "Compare remaining requirements from evidence; do not invent completion status."
+      }
+    },
+    {
+      "user": "Can you list every course code from the major requirements you found?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [
+          "MATH"
+        ],
+        "must_not_mention": [],
+        "behavior": "Complete listing from prior retrieved text without omitting codes for brevity."
+      }
+    },
+    {
+      "user": "Where can I find the official checksheet if something is missing?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Search curriculum/checksheet knowledge before saying information is unavailable."
+      }
+    }
+  ]
+}

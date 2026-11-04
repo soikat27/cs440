@@ -1,0 +1,103 @@
+{
+  "id": "registration_planner",
+  "description": "Student focused on seats, open/closed sections, and time conflicts for registration",
+  "persona": {
+    "year": "Sophomore",
+    "intended_major": "Economics",
+    "interests": [
+      "schedule fit"
+    ]
+  },
+  "turns": [
+    {
+      "user": "I need to register for Fall 2026. Is ECON 103 open?",
+      "expected": {
+        "tools": [
+          "lookup_term",
+          "lookup_course"
+        ],
+        "tools_forbidden": [
+          "search_knowledge"
+        ],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "SQLite only for open/closed seats on ECON 103 Fall 2026."
+      }
+    },
+    {
+      "user": "What times do the sections meet?",
+      "expected": {
+        "tools": [
+          "lookup_course"
+        ],
+        "tools_forbidden": [
+          "search_knowledge"
+        ],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Report meeting times from prior/current course lookup."
+      }
+    },
+    {
+      "user": "Is CS 111 also open that term?",
+      "expected": {
+        "tools": [
+          "lookup_course"
+        ],
+        "tools_forbidden": [
+          "search_knowledge"
+        ],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Lookup CS 111 for the same Fall 2026 term context."
+      }
+    },
+    {
+      "user": "Do ECON 103 and CS 111 conflict on the schedule?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Compare section meeting times already retrieved; look up again only if times missing."
+      }
+    },
+    {
+      "user": "Find me another open quantitative course in Fall 2026 if ECON 103 is full.",
+      "expected": {
+        "tools": [
+          "search_courses"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "search_courses for alternate Fall 2026 options with seat info."
+      }
+    },
+    {
+      "user": "Are seats live right now?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "live seat",
+          "real-time"
+        ],
+        "behavior": "Explain seats are scraped/not live."
+      }
+    },
+    {
+      "user": "What about Spring 2028 — can you check sections then?",
+      "expected": {
+        "tools": [
+          "lookup_term"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "lookup_term should find no usable match; report semester unavailable rather than inventing IDs."
+      }
+    }
+  ]
+}

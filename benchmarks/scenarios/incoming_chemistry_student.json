@@ -1,0 +1,127 @@
+{
+  "id": "incoming_chemistry_student",
+  "description": "Incoming student exploring Chemistry, hobbies, term offerings, then switching to Mathematics",
+  "persona": {
+    "year": "Incoming, Fall 2027",
+    "intended_major": "Chemistry",
+    "interests": [
+      "guitar",
+      "painting"
+    ]
+  },
+  "turns": [
+    {
+      "user": "Hi! I'm starting at Gettysburg in Fall 2027. I'm thinking about Chemistry, and I love guitar and painting.",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [
+          "search_knowledge",
+          "lookup_course",
+          "lookup_term",
+          "search_courses",
+          "show_courses"
+        ],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Acknowledge Chemistry interest and hobbies without calling tools."
+      }
+    },
+    {
+      "user": "What are all the requirements for the Chemistry major?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Chemistry"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve and explain Chemistry major requirements from knowledge."
+      }
+    },
+    {
+      "user": "What about the minor instead?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Chemistry",
+          "minor"
+        ],
+        "must_not_mention": [],
+        "behavior": "Interpret as Chemistry minor requirements, not an unrelated program."
+      }
+    },
+    {
+      "user": "Could you suggest courses related to my hobbies?",
+      "expected": {
+        "tools": [
+          "search_courses"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Remember guitar and painting; recommend relevant music/art studio courses."
+      }
+    },
+    {
+      "user": "Which of those were offered in Fall 2026?",
+      "expected": {
+        "tools": [
+          "lookup_term"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Fall"
+        ],
+        "must_not_mention": [],
+        "behavior": "Use prior suggestions and SQLite/term lookup for Fall 2026 offerings."
+      }
+    },
+    {
+      "user": "Does that mean they'll definitely be offered when I arrive in Fall 2027?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "definitely will be offered",
+          "guaranteed"
+        ],
+        "behavior": "Do not treat past schedules as a guarantee of future offerings."
+      }
+    },
+    {
+      "user": "Actually, I might switch to Mathematics. What are its major requirements?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Mathematics"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve Mathematics major requirements, not Chemistry."
+      }
+    },
+    {
+      "user": "What about the minor?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Mathematics",
+          "minor"
+        ],
+        "must_not_mention": [],
+        "behavior": "Interpret as Mathematics minor after the major switch, not Chemistry."
+      }
+    }
+  ]
+}

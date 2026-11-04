@@ -1,0 +1,103 @@
+{
+  "id": "double_major_planner",
+  "description": "Student trying to fit Computer Science and Mathematics into four years",
+  "persona": {
+    "year": "First-year",
+    "intended_major": "Computer Science and Mathematics",
+    "interests": [
+      "algorithms"
+    ]
+  },
+  "turns": [
+    {
+      "user": "I want to double major in Computer Science and Mathematics. Is that realistic in four years?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [
+          "guaranteed you can finish",
+          "definitely finish in four years"
+        ],
+        "behavior": "Pull both programs' requirements; be honest about planning limits and unknowns."
+      }
+    },
+    {
+      "user": "What are the CS major requirements?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Computer Science"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve CS major requirements."
+      }
+    },
+    {
+      "user": "And the Math major?",
+      "expected": {
+        "tools": [
+          "search_knowledge"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [
+          "Mathematics"
+        ],
+        "must_not_mention": [],
+        "behavior": "Retrieve Mathematics major requirements."
+      }
+    },
+    {
+      "user": "Which courses might count toward both?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Reason from retrieved requirement text; admit uncertainty if overlap is not stated."
+      }
+    },
+    {
+      "user": "Can you sketch a multi-year sequence starting Fall 2026?",
+      "expected": {
+        "tools": [],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Sequence by prerequisites from evidence; say scraped data cannot confirm future-term offerings."
+      }
+    },
+    {
+      "user": "Is MATH 211 offered in Fall 2026?",
+      "expected": {
+        "tools": [
+          "lookup_term",
+          "lookup_course"
+        ],
+        "tools_forbidden": [
+          "search_knowledge"
+        ],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Term + course SQLite lookup for offering/sections."
+      }
+    },
+    {
+      "user": "If it's full, what else could I take that semester?",
+      "expected": {
+        "tools": [
+          "search_courses"
+        ],
+        "tools_forbidden": [],
+        "must_mention": [],
+        "must_not_mention": [],
+        "behavior": "Suggest alternate Fall 2026 options from the catalog for this plan."
+      }
+    }
+  ]
+}
