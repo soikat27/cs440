@@ -59,11 +59,13 @@
         "tools_forbidden": [],
         "must_mention": [],
         "must_not_mention": [],
+        "requires_cards": true,
         "behavior": "Resolve term, search CS options, and call show_courses for cards."
       }
     },
     {
       "user": "Do those electives require CS 216?",
+      "depends_on": [4],
       "expected": {
         "tools": [
           "lookup_course"

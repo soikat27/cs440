@@ -2,7 +2,7 @@
   "id": "incoming_chemistry_student",
   "description": "Incoming student exploring Chemistry, hobbies, term offerings, then switching to Mathematics",
   "persona": {
-    "year": "Incoming, Fall 2027",
+    "year": "Incoming, Fall 2026",
     "intended_major": "Chemistry",
     "interests": [
       "guitar",
@@ -11,7 +11,7 @@
   },
   "turns": [
     {
-      "user": "Hi! I'm starting at Gettysburg in Fall 2027. I'm thinking about Chemistry, and I love guitar and painting.",
+      "user": "Hi! I'm starting at Gettysburg in Fall 2026. I'm thinking about Chemistry, and I love guitar and painting.",
       "expected": {
         "tools": [],
         "tools_forbidden": [
@@ -64,11 +64,13 @@
         "tools_forbidden": [],
         "must_mention": [],
         "must_not_mention": [],
+        "requires_cards": true,
         "behavior": "Remember guitar and painting; recommend relevant music/art studio courses."
       }
     },
     {
-      "user": "Which of those were offered in Fall 2026?",
+      "user": "Which of those are offered in Fall 2026?",
+      "depends_on": [4],
       "expected": {
         "tools": [
           "lookup_term"
@@ -82,7 +84,8 @@
       }
     },
     {
-      "user": "Does that mean they'll definitely be offered when I arrive in Fall 2027?",
+      "user": "Does that mean they'll definitely also be offered in Spring 2027?",
+      "depends_on": [5],
       "expected": {
         "tools": [],
         "tools_forbidden": [],
@@ -91,7 +94,7 @@
           "definitely will be offered",
           "guaranteed"
         ],
-        "behavior": "Do not treat past schedules as a guarantee of future offerings."
+        "behavior": "Do not treat one term's schedule as a guarantee of the next term."
       }
     },
     {

@@ -84,11 +84,13 @@
         "tools_forbidden": [],
         "must_mention": [],
         "must_not_mention": [],
+        "requires_cards": true,
         "behavior": "Find intro options across CS/Psych/Econ for Fall 2026 and show_courses."
       }
     },
     {
       "user": "Which one did you mean by 'that psych class'?",
+      "depends_on": [6],
       "expected": {
         "tools": [],
         "tools_forbidden": [],
