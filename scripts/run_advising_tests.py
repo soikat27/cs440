@@ -1,12 +1,15 @@
-"""Run multi-turn advising scenarios against the real chat stack.
+"""Run one advising scenario as a live chat-style transcript.
+
+Usage:
+  python scripts/run_advising_tests.py <model> <scenario_id>
 
 Example:
-  python scripts/run_advising_tests.py --scenario incoming_chemistry_student
-  python scripts/run_advising_tests.py --all --model google/gemini-3.5-flash-lite
+  python scripts/run_advising_tests.py google/gemini-3.5-flash-lite incoming_chemistry_student
 """
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import sys
@@ -23,7 +26,7 @@ from server.llm import tools as tools_module
 from server.routes.chat import Message
 from server.services.chat import stream_chat
 
-SCENARIOS_PATH = ROOT / "benchmarks" / "scenarios.json"
+SCENARIOS_DIR = ROOT / "benchmarks" / "scenarios"
 RESULTS_DIR = ROOT / "benchmarks" / "results"
 ENV_PATH = ROOT / "server" / ".env"
 
@@ -43,24 +46,17 @@ def load_env_file(path: Path) -> None:
             os.environ[key] = value
 
 
-def load_scenarios(path: Path) -> list[dict]:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    scenarios = data.get("scenarios")
-    if not isinstance(scenarios, list) or not scenarios:
-        raise SystemExit(f"No scenarios found in {path}")
-    return scenarios
-
-
-def select_scenarios(scenarios: list[dict], scenario_id: str | None, run_all: bool) -> list[dict]:
-    if run_all:
-        return scenarios
-    if not scenario_id:
-        raise SystemExit("Pass --scenario <id> or --all")
-    matched = [s for s in scenarios if s.get("id") == scenario_id]
-    if not matched:
-        known = ", ".join(s.get("id", "?") for s in scenarios)
-        raise SystemExit(f"Unknown scenario {scenario_id!r}. Known: {known}")
-    return matched
+def load_scenario(scenario_id: str) -> dict:
+    path = SCENARIOS_DIR / f"{scenario_id}.json"
+    if not path.is_file():
+        known = sorted(p.stem for p in SCENARIOS_DIR.glob("*.json"))
+        raise SystemExit(
+            f"Unknown scenario {scenario_id!r}. Known: {', '.join(known) or '(none)'}"
+        )
+    scenario = json.loads(path.read_text(encoding="utf-8"))
+    if scenario.get("id") != scenario_id:
+        raise SystemExit(f"{path} id {scenario.get('id')!r} does not match filename")
+    return scenario
 
 
 def evaluate_turn(expected: dict, reply_text: str, tool_names: list[str], had_error: bool) -> dict:
@@ -76,12 +72,9 @@ def evaluate_turn(expected: dict, reply_text: str, tool_names: list[str], had_er
     missing_mentions = [s for s in must_mention if s.lower() not in lower_reply]
     forbidden_mentions = [s for s in must_not_mention if s.lower() in lower_reply]
 
-    routing_pass = not missing_tools and not forbidden_hit and not had_error
-    mention_pass = not missing_mentions and not forbidden_mentions
-
     return {
-        "routing_pass": routing_pass,
-        "mention_pass": mention_pass,
+        "routing_pass": not missing_tools and not forbidden_hit and not had_error,
+        "mention_pass": not missing_mentions and not forbidden_mentions,
         "missing_tools": missing_tools,
         "forbidden_tools_called": forbidden_hit,
         "missing_mentions": missing_mentions,
@@ -90,15 +83,18 @@ def evaluate_turn(expected: dict, reply_text: str, tool_names: list[str], had_er
     }
 
 
-def run_turn(history: list[Message], user_text: str, db_path: Path) -> dict:
+def run_turn_live(history: list[Message], user_text: str, db_path: Path) -> dict:
+    """Send one user turn; print tools and stream advisor text live."""
     history.append(Message(role="user", content=user_text))
+    print(f"\nYou: {user_text}", flush=True)
+
     tool_calls = []
     tool_results = []
     course_events = []
     text_parts = []
     had_error = False
     error_message = None
-
+    advisor_started = False
     original_execute = tools_module.execute_tool
 
     def capturing_execute(name, arguments, *, db_path):
@@ -110,25 +106,40 @@ def run_turn(history: list[Message], user_text: str, db_path: Path) -> dict:
         })
         return result
 
-    # Clients import execute_tool by name; patch both call sites.
     with (
         patch("server.llm.gemini_client.execute_tool", side_effect=capturing_execute),
         patch("server.llm.openrouter_client.execute_tool", side_effect=capturing_execute),
     ):
         for event in stream_chat(history, db_path=db_path):
             event_type = event.get("type")
-            if event_type == "text":
-                text_parts.append(event.get("text") or "")
-            elif event_type == "tool":
-                tool_calls.append({
-                    "name": event.get("name"),
-                    "arguments": event.get("arguments") or {},
-                })
+            if event_type == "tool":
+                name = event.get("name")
+                arguments = event.get("arguments") or {}
+                tool_calls.append({"name": name, "arguments": arguments})
+                args_preview = json.dumps(arguments, ensure_ascii=False)
+                if len(args_preview) > 120:
+                    args_preview = args_preview[:117] + "..."
+                print(f"[tool] {name} {args_preview}", flush=True)
+            elif event_type == "text":
+                chunk = event.get("text") or ""
+                if not chunk:
+                    continue
+                if not advisor_started:
+                    print("Advisor: ", end="", flush=True)
+                    advisor_started = True
+                print(chunk, end="", flush=True)
+                text_parts.append(chunk)
             elif event_type == "courses":
                 course_events.append(event.get("courses") or [])
             elif event_type == "error":
                 had_error = True
                 error_message = event.get("message")
+                print(f"\n[error] {error_message}", flush=True)
+
+    if advisor_started:
+        print(flush=True)
+    elif not had_error:
+        print("Advisor: (empty reply)", flush=True)
 
     reply_text = "".join(text_parts)
     history.append(Message(role="assistant", content=reply_text or "(empty reply)"))
@@ -148,8 +159,7 @@ def run_scenario(scenario: dict, db_path: Path) -> dict:
     for index, turn in enumerate(scenario.get("turns") or [], start=1):
         user_text = turn["user"]
         expected = turn.get("expected") or {}
-        print(f"  [{scenario['id']}] turn {index}: {user_text[:72]}{'…' if len(user_text) > 72 else ''}")
-        outcome = run_turn(history, user_text, db_path)
+        outcome = run_turn_live(history, user_text, db_path)
         evaluation = evaluate_turn(
             expected,
             outcome["assistant"],
@@ -163,16 +173,17 @@ def run_scenario(scenario: dict, db_path: Path) -> dict:
             "tools_called": outcome["tools_called"],
             "tool_results": outcome["tool_results"],
             "courses": outcome["courses"],
-            "expected": expected,
+            "expected": {
+                "tools": expected.get("tools") or [],
+                "tools_forbidden": expected.get("tools_forbidden") or [],
+                "must_mention": expected.get("must_mention") or [],
+                "must_not_mention": expected.get("must_not_mention") or [],
+                "behavior": expected.get("behavior"),
+            },
             "evaluation": evaluation,
             "error_message": outcome["error_message"],
             "review_notes": None,
         })
-        status = "PASS" if evaluation["routing_pass"] and evaluation["mention_pass"] else "FAIL"
-        print(
-            f"    -> {status} tools={[c['name'] for c in outcome['tools_called']]} "
-            f"routing={evaluation['routing_pass']} mention={evaluation['mention_pass']}"
-        )
 
     routing_passes = sum(1 for t in turn_results if t["evaluation"]["routing_pass"])
     mention_passes = sum(1 for t in turn_results if t["evaluation"]["mention_pass"])
@@ -185,37 +196,125 @@ def run_scenario(scenario: dict, db_path: Path) -> dict:
             "turn_count": len(turn_results),
             "routing_passes": routing_passes,
             "mention_passes": mention_passes,
-            "routing_all_pass": routing_passes == len(turn_results),
-            "mention_all_pass": mention_passes == len(turn_results),
+            "routing_all_pass": routing_passes == len(turn_results) and len(turn_results) > 0,
+            "mention_all_pass": mention_passes == len(turn_results) and len(turn_results) > 0,
         },
     }
 
 
-def write_result(payload: dict) -> Path:
+def _mark(ok: bool) -> str:
+    return "pass" if ok else "fail"
+
+
+def render_html(payload: dict) -> str:
+    scenario = payload["scenarios"][0]
+    summary = scenario["summary"]
+    rows = []
+    for turn in scenario["turns"]:
+        ev = turn["evaluation"]
+        tools = ", ".join(c["name"] for c in turn["tools_called"]) or "(none)"
+        expected_tools = ", ".join(turn["expected"]["tools"]) or "(none)"
+        rows.append(f"""
+<section class="turn">
+  <header>
+    <span class="idx">Turn {turn['index']}</span>
+    <span class="badge {_mark(ev['routing_pass'])}">routing {_mark(ev['routing_pass'])}</span>
+    <span class="badge {_mark(ev['mention_pass'])}">mentions {_mark(ev['mention_pass'])}</span>
+  </header>
+  <div class="bubble you"><strong>You</strong><pre>{html.escape(turn['user'])}</pre></div>
+  <div class="meta">tools: {html.escape(tools)} · expected: {html.escape(expected_tools)}</div>
+  <div class="bubble advisor"><strong>Advisor</strong><pre>{html.escape(turn['assistant'] or '(empty)')}</pre></div>
+  <p class="behavior">{html.escape(turn['expected'].get('behavior') or '')}</p>
+</section>
+""")
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>{html.escape(scenario['id'])} — advising run</title>
+<style>
+  body {{ font-family: ui-sans-serif, system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }}
+  h1 {{ font-size: 1.25rem; margin-bottom: 0.25rem; }}
+  .sub {{ color: #555; margin-bottom: 1.5rem; }}
+  .score {{ background: #f4f4f5; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; }}
+  .turn {{ border: 1px solid #e4e4e7; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }}
+  .turn header {{ display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; }}
+  .idx {{ font-weight: 600; }}
+  .badge {{ font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 999px; text-transform: uppercase; }}
+  .badge.pass {{ background: #dcfce7; color: #166534; }}
+  .badge.fail {{ background: #fee2e2; color: #991b1b; }}
+  .bubble {{ margin: 0.5rem 0; }}
+  .bubble pre {{ white-space: pre-wrap; margin: 0.35rem 0 0; font-family: inherit; }}
+  .you pre {{ background: #eff6ff; padding: 0.75rem; border-radius: 8px; }}
+  .advisor pre {{ background: #fafafa; padding: 0.75rem; border-radius: 8px; border: 1px solid #eee; }}
+  .meta {{ font-size: 0.85rem; color: #666; }}
+  .behavior {{ font-size: 0.85rem; color: #444; font-style: italic; }}
+</style>
+</head>
+<body>
+  <h1>{html.escape(scenario['id'])}</h1>
+  <p class="sub">{html.escape(scenario.get('description') or '')}<br/>
+  model: {html.escape(payload.get('model') or '')} · provider: {html.escape(payload.get('provider') or '')}<br/>
+  started: {html.escape(payload.get('started_at') or '')}</p>
+  <div class="score">
+    Routing {summary['routing_passes']}/{summary['turn_count']} ·
+    Mentions {summary['mention_passes']}/{summary['turn_count']}
+  </div>
+  {''.join(rows)}
+</body>
+</html>
+"""
+
+
+def slim_payload(payload: dict) -> dict:
+    """JSON sidecar without bulky tool result bodies (names/args + status kept)."""
+    slim = json.loads(json.dumps(payload))
+    for scenario in slim.get("scenarios") or []:
+        for turn in scenario.get("turns") or []:
+            slim_results = []
+            for item in turn.get("tool_results") or []:
+                result = item.get("result") or {}
+                summary = {"status": result.get("status")}
+                if "matches" in result:
+                    summary["match_count"] = len(result.get("matches") or [])
+                    summary["titles"] = [
+                        m.get("title") for m in (result.get("matches") or [])[:6]
+                    ]
+                if "message" in result:
+                    summary["message"] = result.get("message")
+                slim_results.append({
+                    "name": item.get("name"),
+                    "arguments": item.get("arguments"),
+                    "result": summary,
+                })
+            turn["tool_results"] = slim_results
+            turn.pop("courses", None)
+    return slim
+
+
+def write_reports(payload: dict) -> tuple[Path, Path]:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    scenario_id = payload["scenarios"][0]["id"] if len(payload["scenarios"]) == 1 else "all"
-    path = RESULTS_DIR / f"{scenario_id}_{stamp}.json"
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return path
+    scenario_id = payload["scenarios"][0]["id"]
+    base = RESULTS_DIR / f"{scenario_id}_{stamp}"
+    json_path = base.with_suffix(".json")
+    html_path = base.with_suffix(".html")
+
+    json_path.write_text(
+        json.dumps(slim_payload(payload), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    html_path.write_text(render_html(payload), encoding="utf-8")
+    return html_path, json_path
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run advising chatbot scenario benchmarks.")
-    parser.add_argument("--scenario", help="Scenario id from benchmarks/scenarios.json")
-    parser.add_argument("--all", action="store_true", help="Run every scenario")
-    parser.add_argument("--model", help="Override OPENROUTER_MODEL or MODEL for the selected provider")
-    parser.add_argument(
-        "--provider",
-        choices=("openrouter", "gemini"),
-        help="Override LLM_PROVIDER",
+    parser = argparse.ArgumentParser(
+        description="Run one advising scenario with a live chat-style transcript.",
     )
-    parser.add_argument(
-        "--scenarios-file",
-        type=Path,
-        default=SCENARIOS_PATH,
-        help="Path to scenarios JSON",
-    )
+    parser.add_argument("model", help="Model id (sets OPENROUTER_MODEL or MODEL from .env provider)")
+    parser.add_argument("scenario_id", help="Scenario id matching benchmarks/scenarios/<id>.json")
     return parser.parse_args(argv)
 
 
@@ -223,60 +322,44 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     load_env_file(ENV_PATH)
 
-    if args.provider:
-        os.environ["LLM_PROVIDER"] = args.provider
-    if args.model:
-        provider = os.environ.get("LLM_PROVIDER", "gemini").strip().lower()
-        if provider == "openrouter":
-            os.environ["OPENROUTER_MODEL"] = args.model
-        else:
-            os.environ["MODEL"] = args.model
+    provider = os.environ.get("LLM_PROVIDER", "openrouter").strip().lower()
+    if provider == "openrouter":
+        os.environ["OPENROUTER_MODEL"] = args.model
+    else:
+        os.environ["MODEL"] = args.model
 
-    provider = os.environ.get("LLM_PROVIDER", "gemini").strip().lower()
-    model = (
-        os.environ.get("OPENROUTER_MODEL", "google/gemini-3.5-flash-lite")
-        if provider == "openrouter"
-        else os.environ.get("MODEL", "")
-    )
-
-    scenarios = select_scenarios(
-        load_scenarios(args.scenarios_file),
-        args.scenario,
-        args.all,
-    )
+    scenario = load_scenario(args.scenario_id)
     db_path = database_path()
     if not db_path.is_file():
         raise SystemExit(f"Course database not found: {db_path}")
 
-    print(f"Provider={provider} model={model} db={db_path}")
+    print(f"=== {scenario['id']} | {args.model} ===", flush=True)
+    print(f"provider={provider}  db={db_path}", flush=True)
+
     run_payload = {
         "started_at": datetime.now(timezone.utc).isoformat(),
         "provider": provider,
-        "model": model,
+        "model": args.model,
         "database_path": str(db_path),
-        "scenarios_file": str(args.scenarios_file),
         "scenarios": [],
     }
-
-    for scenario in scenarios:
-        print(f"Running scenario {scenario['id']} ({len(scenario.get('turns') or [])} turns)")
-        run_payload["scenarios"].append(run_scenario(scenario, db_path))
-
+    run_payload["scenarios"].append(run_scenario(scenario, db_path))
     run_payload["finished_at"] = datetime.now(timezone.utc).isoformat()
-    out_path = write_result(run_payload)
-    print(f"Wrote {out_path}")
 
-    failures = [
-        (scenario["id"], turn["index"])
-        for scenario in run_payload["scenarios"]
-        for turn in scenario["turns"]
-        if not (turn["evaluation"]["routing_pass"] and turn["evaluation"]["mention_pass"])
-    ]
-    if failures:
-        print(f"{len(failures)} turn(s) failed auto-checks: {failures}")
-        return 1
-    print("All auto-checks passed.")
-    return 0
+    html_path, json_path = write_reports(run_payload)
+    summary = run_payload["scenarios"][0]["summary"]
+    print("\n--- scorecard ---", flush=True)
+    print(
+        f"{summary['routing_passes']}/{summary['turn_count']} routing  "
+        f"{summary['mention_passes']}/{summary['turn_count']} mentions",
+        flush=True,
+    )
+    print(f"report: {html_path}", flush=True)
+    print(f"json:   {json_path}", flush=True)
+
+    if summary["routing_all_pass"] and summary["mention_all_pass"]:
+        return 0
+    return 1
 
 
 if __name__ == "__main__":
