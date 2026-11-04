@@ -19,6 +19,8 @@ class PromptRoutingContractTests(unittest.TestCase):
         self.assertIn("SQLite only", text)
         self.assertIn("search_knowledge", text)
         self.assertIn("Greetings and chit-chat → no tools", text)
+        self.assertIn("introduction that only shares background", text)
+        self.assertIn("do not burn the tool budget", text)
         self.assertIn("needs both meaning and schedule facts", text)
         self.assertIn("Do not call\n  search_knowledge for those alone", text)
 

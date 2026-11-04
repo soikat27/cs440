@@ -1,5 +1,6 @@
 """OpenRouter streaming chat and application-controlled course tool calls."""
 import json
+import logging
 import os
 
 import httpx
@@ -7,7 +8,14 @@ import httpx
 from server.llm.prompt import MAX_TOOL_CALLS, SYSTEM_INSTRUCTION
 from server.llm.tools import TOOL_DECLARATIONS, execute_tool, split_display
 
+logger = logging.getLogger(__name__)
 CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
+
+
+def _raise_openrouter_generation_failed(detail):
+    """Log provider detail server-side; keep the client-facing error generic."""
+    logger.error("OpenRouter generation failed: %s", detail)
+    raise RuntimeError("OpenRouter generation failed")
 TOOLS = [
     {"type": "function", "function": {
         "name": declaration["name"],
@@ -48,10 +56,15 @@ def stream_reply(messages, *, db_path):
                         break
                     event = json.loads(data)
                     if event.get("error"):
-                        raise RuntimeError("OpenRouter generation failed")
+                        _raise_openrouter_generation_failed(event.get("error"))
                     for choice in event.get("choices", []):
                         if choice.get("finish_reason") == "error":
-                            raise RuntimeError("OpenRouter generation failed")
+                            _raise_openrouter_generation_failed({
+                                "finish_reason": choice.get("finish_reason"),
+                                "native_finish_reason": choice.get("native_finish_reason"),
+                                "error": choice.get("error"),
+                                "message": (choice.get("message") or None),
+                            })
                         delta = choice.get("delta") or {}
                         if delta.get("content"):
                             text_parts.append(delta["content"])
