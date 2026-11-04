@@ -125,14 +125,13 @@ The UI replies with canned text until you point it at the server.
 
 ## Advising benchmarks
 
-Multi-turn student scenarios live in [`benchmarks/scenarios.json`](benchmarks/scenarios.json). Run them against the real chat stack (loads `server/.env`):
+One scenario per file under [`benchmarks/scenarios/`](benchmarks/scenarios/). Run a live chat-style transcript against the real stack (loads `server/.env`):
 
 ```sh
-.venv/bin/python scripts/run_advising_tests.py --scenario incoming_chemistry_student
-.venv/bin/python scripts/run_advising_tests.py --all --model google/gemini-3.5-flash-lite
+.venv/bin/python scripts/run_advising_tests.py google/gemini-3.5-flash-lite incoming_chemistry_student
 ```
 
-Each run writes a JSON report under `benchmarks/results/` with replies, tool calls/results, and auto-checks for routing and mention hints. Factual completeness still needs human review against knowledge sources and SQLite.
+The terminal streams the conversation as it runs. Open the HTML report under `benchmarks/results/` for a readable transcript and scorecard (slim JSON sidecar too). Factual completeness still needs human review against knowledge sources and SQLite.
 
 ## Repo layout
 
@@ -143,7 +142,7 @@ Each run writes a JSON report under `benchmarks/results/` with replies, tool cal
 | [`database/`](database/README.md) | SQLite schema and the committed course catalog |
 | `data/` | Scraped course and section JSON used to build the catalog |
 | [`knowledge/`](knowledge/README.md) | Requirement passages, Nomic embeddings, and Chroma RAG |
-| [`benchmarks/`](benchmarks/scenarios.json) | Multi-turn advising scenarios and run results |
+| [`benchmarks/`](benchmarks/README.md) | Multi-turn advising scenarios and run results |
 | `scripts/` | Knowledge prepare/embed/index and advising benchmark runner |
 | [`scraper/`](scraper/README.md) | PeopleSoft scraper (only needed to refresh data) |
 | `tests/` | Backend, scraper, and knowledge tests |
