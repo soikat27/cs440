@@ -36,3 +36,7 @@ _bmad-output/
 /knowledge/cache/
 /knowledge/experiments/
 /knowledge/sources/*.html
+
+# Advising benchmark run outputs (keep directory via .gitkeep).
+/benchmarks/results/*
+!/benchmarks/results/.gitkeep

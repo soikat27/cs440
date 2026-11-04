@@ -123,6 +123,17 @@ The UI replies with canned text until you point it at the server.
 - Ask about graduation and Gettysburg Curriculum requirements
 - The assistant retrieves requirement passages with RAG when those questions need policy text
 
+## Advising benchmarks
+
+Multi-turn student scenarios live in [`benchmarks/scenarios.json`](benchmarks/scenarios.json). Run them against the real chat stack (loads `server/.env`):
+
+```sh
+.venv/bin/python scripts/run_advising_tests.py --scenario incoming_chemistry_student
+.venv/bin/python scripts/run_advising_tests.py --all --model google/gemini-3.5-flash-lite
+```
+
+Each run writes a JSON report under `benchmarks/results/` with replies, tool calls/results, and auto-checks for routing and mention hints. Factual completeness still needs human review against knowledge sources and SQLite.
+
 ## Repo layout
 
 | Path | What it is |
@@ -132,7 +143,8 @@ The UI replies with canned text until you point it at the server.
 | [`database/`](database/README.md) | SQLite schema and the committed course catalog |
 | `data/` | Scraped course and section JSON used to build the catalog |
 | [`knowledge/`](knowledge/README.md) | Requirement passages, Nomic embeddings, and Chroma RAG |
-| `scripts/` | Knowledge prepare, embed, and Chroma index scripts |
+| [`benchmarks/`](benchmarks/scenarios.json) | Multi-turn advising scenarios and run results |
+| `scripts/` | Knowledge prepare/embed/index and advising benchmark runner |
 | [`scraper/`](scraper/README.md) | PeopleSoft scraper (only needed to refresh data) |
 | `tests/` | Backend, scraper, and knowledge tests |
 | `docs/` | Product requirements, architecture, and design notes |
